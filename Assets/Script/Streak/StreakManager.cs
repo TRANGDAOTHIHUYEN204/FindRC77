@@ -22,6 +22,7 @@ public class StreakManager : MonoBehaviour
     }
 
     [SerializeField] private RewardWin rewardData;
+    [SerializeField] private int streakStartLevel = 3;
 
     [SerializeField] private List<Milestone> milestones = new List<Milestone>
     {
@@ -30,6 +31,8 @@ public class StreakManager : MonoBehaviour
         new Milestone { streak = 7, hint = 2, hintAsCoin = 0 },
         new Milestone { streak = 10, hint = 2, hintAsCoin = 2 },
     };
+
+    [SerializeField] private GameObject streakPopUp;
 
     private State _state;
 
@@ -64,6 +67,9 @@ public class StreakManager : MonoBehaviour
 
     public bool IsMilestone(int streak)
         => FindMilestone(streak).HasValue;
+    
+    public bool IsStreakUnlocked(int levelIndex)
+        => levelIndex + 1 >= streakStartLevel;
 
     public event Action<int> OnStreakChanged;
     public event Action<int, int, int> OnRewardGranted;
@@ -72,6 +78,7 @@ public class StreakManager : MonoBehaviour
     private void Awake()
     {
         _ = S;
+        HidePopup();
     }
 
     private void OnApplicationFocus(bool focus)
@@ -102,16 +109,39 @@ public class StreakManager : MonoBehaviour
         PreviousStreak = S.streak;
     }
 
-    public void OnWin(int levelIndex)
+    public void ShowPopup()
+    {
+        if (streakPopUp != null)
+            streakPopUp.SetActive(true);
+    }
+
+    public void HidePopup()
+    {
+        if (streakPopUp != null)
+            streakPopUp.SetActive(false);
+    }
+    
+    public bool TryCountWin(int levelIndex)
+    {
+        bool counted = OnWin(levelIndex);
+
+        if (IsStreakUnlocked(levelIndex))
+            ShowPopup();
+
+        return counted;
+    }
+
+    public bool OnWin(int levelIndex)
     {
         _ = S;
 
         RefreshDaily();
+        if (_state.lastCountedLevel == levelIndex) return false;
 
         PreviousStreak = _state.streak;
 
-        if (_state.completed) return;
-        if (_state.lastCountedLevel == levelIndex) return;
+        if (!IsStreakUnlocked(levelIndex)) return false;
+        if (_state.completed) return false;
 
         _state.lastCountedLevel = levelIndex;
         _state.streak++;
@@ -135,9 +165,11 @@ public class StreakManager : MonoBehaviour
 
         if (done)
             OnStreakCompleted?.Invoke();
+
+        return true;
     }
 
-    public void OnLose()
+    public void OnLose(int levelIndex)
     {
         _ = S;
 
@@ -145,6 +177,7 @@ public class StreakManager : MonoBehaviour
 
         PreviousStreak = _state.streak;
 
+        if (!IsStreakUnlocked(levelIndex)) return;
         if (_state.completed) return;
 
         _state.lastCountedLevel = -1;
@@ -169,8 +202,6 @@ public class StreakManager : MonoBehaviour
             : 0;
 
         int hint = m.hint;
-
-        // Lưu pending để coin bay khi về HomeScene
         if (coin > 0)
             PendingReward.Add(coin);
 

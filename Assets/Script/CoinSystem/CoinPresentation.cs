@@ -13,8 +13,6 @@ public class CoinPresentation : MonoBehaviour
     [SerializeField] private float scatterRadius = 60f;
     [SerializeField] private float holdTime = 0.3f;
     [SerializeField] private float stagger = 0.08f;
-
-    [Header("SFX")]
     [SerializeField] private AudioClip coinSpawnSfx;
     [SerializeField] private AudioClip coinFlySfx;
 
@@ -30,7 +28,7 @@ public class CoinPresentation : MonoBehaviour
     private void OnEnable()
     {
         PendingReward.OnAdded += TryClaim;
-        TryClaim(); // còn pending từ lần trước (đóng game giữa chừng) -> bay tiếp
+        TryClaim(); 
     }
 
     private void OnDisable()
@@ -40,8 +38,6 @@ public class CoinPresentation : MonoBehaviour
         _session++;
         _playing = false;
         StopAllCoroutines();
-
-        // Coin chưa chạm đích chưa được claim nên pending vẫn còn trong Wallet
         foreach (Transform child in container) Destroy(child.gameObject);
     }
 

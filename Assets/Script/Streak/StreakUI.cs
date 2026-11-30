@@ -115,6 +115,7 @@ public class StreakUI : MonoBehaviour
     }
     public void PlayStreak(Action onDone = null)
     {
+        Debug.Log($"[StreakUI] PlayStreak prev={streakManager.PreviousStreak} cur={streakManager.CurrentStreak}");
         if (streakManager == null)
         {
             Debug.LogError("[StreakUI] StreakManager reference is missing.", this);
@@ -176,6 +177,9 @@ public class StreakUI : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
+            Debug.Log($"[StreakUI] prev={prev} cur={cur} hitMilestone={hitMilestone} " +
+                      $"mileStoneCount={mileStone.Count} msCount={ms.Count} " +
+                      $"hintPrice={streakManager.HintPrice} parentNull={rewardStreakParent == null}");
             if (mileStone[i] == null) continue;
 
             if (!(prev < ms[i].streak && ms[i].streak <= cur))

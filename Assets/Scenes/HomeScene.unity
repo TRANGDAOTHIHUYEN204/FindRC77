@@ -4355,7 +4355,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PanelAnimation
   fadeGroup: {fileID: 1245595175}
   panel: {fileID: 1101675991}
-  openDuration: 0.4
+  openDuration: 0.2
   openStartScale: {x: 0.5, y: 0.5, z: 0.5}
   closeDuration: 0.12
   closeEndScale: {x: 0, y: 0, z: 0}
@@ -5018,7 +5018,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b66b74857967e042b61fac1d61c7ccb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
-  soundButton: {fileID: 8300000, guid: 1aea5981d77a4844da0e87983f50adce, type: 3}
+  soundButton: {fileID: 8300000, guid: 8c5f01645b2329a4d81552a75b37aa4a, type: 3}
 --- !u!114 &1227914976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5259,7 +5259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b66b74857967e042b61fac1d61c7ccb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
-  soundButton: {fileID: 8300000, guid: 1aea5981d77a4844da0e87983f50adce, type: 3}
+  soundButton: {fileID: 8300000, guid: 8c5f01645b2329a4d81552a75b37aa4a, type: 3}
 --- !u!1 &1245595173
 GameObject:
   m_ObjectHideFlags: 0
@@ -7292,7 +7292,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PanelAnimation
   fadeGroup: {fileID: 1172412219}
   panel: {fileID: 1678634797}
-  openDuration: 0.4
+  openDuration: 0.2
   openStartScale: {x: 0.5, y: 0.5, z: 0.5}
   closeDuration: 0.12
   closeEndScale: {x: 0, y: 0, z: 0}
@@ -9029,7 +9029,7 @@ MonoBehaviour:
     hint: 10
     price: 900
   buySuccessSfx: {fileID: 8300000, guid: 38c9059ad88d7a84581b8119ec526c93, type: 3}
-  notEnoughSfx: {fileID: 8300000, guid: 1a876cb5adc90a546832f99b734c575e, type: 3}
+  notEnoughSfx: {fileID: 8300000, guid: 1aea5981d77a4844da0e87983f50adce, type: 3}
 --- !u!1 &1980240701
 GameObject:
   m_ObjectHideFlags: 0

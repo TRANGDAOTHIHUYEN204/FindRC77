@@ -45,6 +45,10 @@ public class GamePlayImage : MonoBehaviour
     private void Build(LevelData level)
     {
         StopAllCoroutines();
+
+        // Vào level mới không qua Home -> bỏ animation, cộng thẳng coin pending
+        PendingReward.ClaimNow();
+
         _winStarted = false;
         _isPlaying = false;
         rewardIntervalWin.Setup(levelManager.CountLevel);
@@ -97,10 +101,8 @@ public class GamePlayImage : MonoBehaviour
         bool isTutorial = levelManager.IsTutorial;
         string textWin = levelManager.TextWin;
         int levelNumber = levelManager.CurrentIndex + 1;
-        
-        levelManager.MarkWin();
-        if (!isTutorial && streakManager != null) streakManager.OnWin(levelManager.CurrentIndex);
 
+        levelManager.MarkWin();
         yield return new WaitForSeconds(beforeBounceDelay);
 
         Haptics.Play(HapticTypes.Success);
@@ -123,6 +125,8 @@ public class GamePlayImage : MonoBehaviour
         }
 
         bool isGift = rewardIntervalWin.IsGiftLevel(levelNumber);
+        if (streakManager != null)
+            streakManager.TryCountWin(levelManager.CurrentIndex);
 
         stateGame.WinGame(isGift ? string.Empty : textWin);
         rewardIntervalWin.Play(levelNumber);

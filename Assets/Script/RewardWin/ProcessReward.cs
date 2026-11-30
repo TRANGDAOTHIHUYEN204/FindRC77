@@ -5,17 +5,27 @@ using UnityEngine.UI;
 
 public class ProcessReward : MonoBehaviour
 {
-    [SerializeField] private Image fillImage;
+    [Header("Images")]
+    [SerializeField] private Image baseImage;   // Ảnh gốc, luôn hiển thị, không bị fill
+    [SerializeField] private Image fillImage;   // Image riêng nằm đè lên baseImage, dùng để fill
     [SerializeField] private Image levelImage;
     [SerializeField] private RectTransform levelVisual;
-    [SerializeField] private Sprite graySprite;
+
+    [Header("Sprites")]
+    [SerializeField] private Sprite processSprite;
     [SerializeField] private Sprite greenSprite;
+
+    [Header("Timing")]
     [SerializeField] private float delay = 0.3f;
-    [SerializeField] private float fillDuration = 0.4f;
+    [SerializeField] private float fillDuration = 0.5f;
     [SerializeField] private float scaleUpDuration = 0.2f;
     [SerializeField] private float scaleDownDuration = 0.15f;
+
+    [Header("Scale")]
     [SerializeField] private float normalScale = 1f;
-    [SerializeField] private float overshoot = 1.1f;
+    [SerializeField] private float scaleUpTarget = 1.2f;
+
+    [Header("Effect Reward")]
     [SerializeField] private GameObject effectReward;
     [SerializeField] private float effectStartScale = 0.5f;
     [SerializeField] private float effectScaleDuration = 0.35f;
@@ -24,6 +34,13 @@ public class ProcessReward : MonoBehaviour
 
     private Sequence sequence;
     private Sequence effectSequence;
+    private Sprite originalLevelSprite;
+
+    private void Awake()
+    {
+        if (levelImage != null)
+            originalLevelSprite = levelImage.sprite;
+    }
 
     public void PlayAnimation(Action onDone = null)
     {
@@ -31,21 +48,25 @@ public class ProcessReward : MonoBehaviour
 
         sequence = DOTween.Sequence();
         sequence.SetUpdate(true);
+        sequence.SetLink(gameObject);
 
         sequence.AppendInterval(delay);
+
         sequence.Append(
             fillImage.DOFillAmount(1f, fillDuration)
                 .SetEase(Ease.Linear)
         );
-
+        
         sequence.Append(
-            levelVisual.DOScale(normalScale * overshoot, scaleUpDuration)
+            levelVisual.DOScale(normalScale * scaleUpTarget, scaleUpDuration)
                 .SetEase(Ease.OutCubic)
         );
+
         sequence.AppendCallback(() =>
         {
             levelImage.sprite = greenSprite;
         });
+
         sequence.Append(
             levelVisual.DOScale(normalScale, scaleDownDuration)
                 .SetEase(Ease.InOutSine)
@@ -57,7 +78,7 @@ public class ProcessReward : MonoBehaviour
             onDone?.Invoke();
         });
     }
-    
+
     public void PlayEffectReward()
     {
         if (effectReward == null) return;
@@ -99,9 +120,16 @@ public class ProcessReward : MonoBehaviour
     {
         StopAnimation();
         HideEffectReward();
-
+        if (baseImage != null)
+            baseImage.enabled = true;
+        fillImage.sprite = processSprite;
+        fillImage.type = Image.Type.Filled;
+        fillImage.fillMethod = Image.FillMethod.Horizontal;
+        fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         fillImage.fillAmount = 0f;
-        levelImage.sprite = graySprite;
+        if (originalLevelSprite != null)
+            levelImage.sprite = originalLevelSprite;
+
         levelVisual.localScale = Vector3.one * normalScale;
     }
 

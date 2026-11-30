@@ -63,17 +63,59 @@ public class AdsController : MonoBehaviour
             Instance = null;
     }
 
+    private string _lastTimerState;
+    private float _nextDebugTime;
+    private int _debugRequestId;
+
+    private void Trace(string message)
+    {
+        Debug.Log($"[ADS_DEBUG] {message} | real={Time.realtimeSinceStartup:F2}s | " +
+                  $"timer={_interTimer:F2}s | showing={_showingCount} | " +
+                  $"pending={_interPending} | scale={Time.timeScale} | frame={Time.frameCount}");
+    }
+
+    private void TraceTimer(string state)
+    {
+        float now = Time.realtimeSinceStartup;
+        if (_lastTimerState != state || now >= _nextDebugTime)
+        {
+            Trace($"TIMER {state} | delta={Time.unscaledDeltaTime:F3}s");
+            _lastTimerState = state;
+            _nextDebugTime = now + 5f;
+        }
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        Trace($"APP_PAUSE {paused}");
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        Trace($"APP_FOCUS {focused}");
+    }
+
     private void Update()
     {
         if (!_gameplayStarted)
+        {
+            TraceTimer("STOP: gameplay not started");
             return;
+        }
 
         if (_showingCount > 0 || _interPending)
+        {
+            TraceTimer("STOP: ad pending/showing");
             return;
+        }
         if (IsBlocked != null && IsBlocked())
+        {
+            TraceTimer("STOP: IsBlocked");
             return;
+        }
 
         _interTimer += Time.unscaledDeltaTime;
+        TraceTimer("RUN");
     }
 
     public void OnFirstGameplayStarted()
@@ -85,6 +127,7 @@ public class AdsController : MonoBehaviour
         _interTimer = 0f;
 
         Debug.Log("[Ads] First gameplay started. Inter timer = 0.");
+        Trace("FIRST_GAMEPLAY RESET");
 
         PreloadInter();
         PreloadReward();
@@ -239,6 +282,7 @@ public class AdsController : MonoBehaviour
     public void RequestSecond(Action onContinue)
     {
         Debug.Log("[Ads] RequestSecond CALLED.");
+        Trace("REQUEST SECOND");
 
         if (_secondShown)
         {
@@ -270,28 +314,48 @@ public class AdsController : MonoBehaviour
     public bool CanRequestInter()
     {
         if (!_gameplayStarted)
+        {
+            Trace("INTER BLOCK: !_gameplayStarted");
             return false;
+        }
         
         if (IsBlocked != null && IsBlocked())
+        {
+            Trace("INTER BLOCK: IsBlocked != null && IsBlocked()");
             return false;
+        }
 
 #if TEST_FAST_INTERVAL_INTER
         if (_interTimer < 10)
+        {
+            Trace("INTER BLOCK: _interTimer < 10");
             return false;
+        }
 #else
         if (_interTimer < interCooldown)
+        {
+            Trace("INTER BLOCK: _interTimer < interCooldown");
             return false;
+        }
 #endif
         if (_interPending || _showingCount > 0)
+        {
+            Trace("INTER BLOCK: _interPending || _showingCount > 0");
             return false;
+        }
 
 #if ENABLE_RACCOON_ADMOB
         var mgr = RaccoonAdsManager.Instance;
 
         if (mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(interAd))
+        {
+            Trace("INTER BLOCK: mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(interAd)");
             return false;
+        }
 
-        return mgr.AdsIsReady(interAd);
+        bool ready = mgr.AdsIsReady(interAd);
+        Trace($"INTER READY={ready}");
+        return ready;
 #else
         return false;
 #endif
@@ -300,6 +364,7 @@ public class AdsController : MonoBehaviour
     public void RequestInter(Action onContinue)
     {
         Debug.Log($"[Ads] RequestInter. Timer = {_interTimer:F1}s");
+        Trace("REQUEST INTER\n" + System.Environment.StackTrace);
 
         if (_interPending)
         {
@@ -318,17 +383,20 @@ public class AdsController : MonoBehaviour
         }
 
         _interPending = true;
+        Trace("INTER PENDING SET");
 
         TryShow(interAd, true, shown =>
             {
                 Debug.Log($"[Ads] Inter Ad Result: {shown}");
 
                 _interPending = false;
+                Trace($"INTER CALLBACK shown={shown}");
 
                 if (shown)
                 {
                     _interTimer = 0f;
                     Debug.Log("[Ads] Inter closed. Timer reset = 0.");
+                    Trace("INTER RESET");
                 }
 
                 PreloadInter();
@@ -342,6 +410,7 @@ public class AdsController : MonoBehaviour
     public void RequestReward(Action onRewarded, Action onFailed = null)
     {
         Debug.Log("[Ads] RequestReward CALLED.");
+        Trace("REQUEST REWARD");
 
         if (_showingCount > 0)
         {
@@ -389,6 +458,9 @@ public class AdsController : MonoBehaviour
         }
 
         _showingCount++;
+        int requestId = ++_debugRequestId;
+        float requestTime = Time.realtimeSinceStartup;
+        Trace($"BEGIN #{requestId} {type}");
 
         bool finished = false;
         Coroutine watchdog = null;
@@ -396,8 +468,12 @@ public class AdsController : MonoBehaviour
         void Finish(bool ok)
         {
             if (finished)
+            {
+                Trace($"DUPLICATE FINISH #{requestId} {type} ok={ok}");
                 return;
+            }
 
+            Trace($"FINISH #{requestId} {type} ok={ok} | elapsed={Time.realtimeSinceStartup - requestTime:F2}s");
             finished = true;
 
             if (watchdog != null)
@@ -416,13 +492,18 @@ public class AdsController : MonoBehaviour
         float hardTimeout = timeout > 0f ? Mathf.Max(timeout, MinHardTimeout) : 0f;
 
         if (hardTimeout > 0f)
-            watchdog = StartCoroutine(CoWatchdog(hardTimeout, type, () => finished, () => Finish(false)));
+            watchdog = StartCoroutine(CoWatchdog(hardTimeout, type, () => finished, () => { Trace($"WATCHDOG #{requestId} {type}"); Finish(false); }));
 
         try
         {
             onStart?.Invoke();
 
-            mgr.ShowAd(type, Finish);
+            Trace($"SDK SHOW REQUEST #{requestId} {type}");
+            mgr.ShowAd(type, ok =>
+            {
+                Trace($"SDK CALLBACK #{requestId} {type} ok={ok}");
+                Finish(ok);
+            });
         }
         catch (Exception ex)
         {
@@ -453,6 +534,7 @@ public class AdsController : MonoBehaviour
             yield break;
 
         Debug.LogWarning($"[Ads] Watchdog timeout ({seconds}s): {type}. Force finish.");
+        Trace($"WATCHDOG TIMEOUT {type} | gateLoading={IsGateShowing()}");
         onTimeout?.Invoke();
     }
 

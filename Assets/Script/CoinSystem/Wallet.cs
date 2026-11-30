@@ -47,7 +47,7 @@ public class Wallet
         OnChanged?.Invoke(state.amount);
         return true;
     }
-    
+
     public void AddPending(int n)
     {
         if (n <= 0) return;
@@ -73,6 +73,19 @@ public class Wallet
         if (claimed <= 0) return 0;
 
         state.pending -= claimed;
+        state.amount += claimed;
+        SaveState(state);
+        OnChanged?.Invoke(state.amount);
+        return claimed;
+    }
+
+    public int ClaimAllPending()
+    {
+        var state = LoadState();
+        int claimed = state.pending;
+        if (claimed <= 0) return 0;
+
+        state.pending = 0;
         state.amount += claimed;
         SaveState(state);
         OnChanged?.Invoke(state.amount);
@@ -107,9 +120,10 @@ public class Wallet
         PlayerPrefs.SetString(_stateKey, JsonUtility.ToJson(state));
         PlayerPrefs.Save();
     }
+
     public void Reset()
     {
-        SaveState(new WalletState());  
+        SaveState(new WalletState());
         OnChanged?.Invoke(0);
     }
 }

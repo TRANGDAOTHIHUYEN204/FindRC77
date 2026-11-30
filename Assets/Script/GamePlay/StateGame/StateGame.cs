@@ -28,7 +28,6 @@ public class StateGame : MonoBehaviour
     [SerializeField] private TextMeshProUGUI levelText;
     private string _levelLabel;
     [SerializeField] private GameObject winTutorial;
-    [Tooltip("Sao trong popup thắng tutorial (luôn hiện đủ 3 sao). Để trống sẽ tự tìm trong winTutorial.")]
     [SerializeField] private StarRewardManager winTutorialStars;
     [SerializeField] private int warningStartSecond = 10;
     [SerializeField, Range(0f, 1f)] private float warningMinVolume = 0.3f;
@@ -96,24 +95,42 @@ public class StateGame : MonoBehaviour
         if (winTutorialStars == null && winTutorial != null)
             winTutorialStars = winTutorial.GetComponentInChildren<StarRewardManager>(true);
         if (winTutorialStars != null)
-            winTutorialStars.Play(3); // tutorial luôn được 3 sao
+            winTutorialStars.Play(3);
     }
 
     public void WinGame(string textWin)
     {
         if (State != GameState.Playing) return;
         State = GameState.Won;
-        levelManager.CommitProgress(); 
+        levelManager.CommitProgress();
         SetPanels(false, true, false, false);
         winText.text = textWin;
         Time.timeScale = 0f;
+    }
+
+    public void CloseWinPopup()
+    {
+        if (State != GameState.Won) return;
+
+        if (streakManager != null)
+        {
+            streakManager.HidePopup();
+            streakManager.MarkStreakShown();
+        }
+
+        levelManager.CommitProgress();
+        Time.timeScale = 1f;
+        levelManager.LoadNextLevel();
     }
 
     public void LoseGame()
     {
         if (State != GameState.Playing || IsWinning) return;
         State = GameState.Lost;
-        if (!levelManager.IsTutorial && streakManager != null) streakManager.OnLose();
+
+        if (!levelManager.IsTutorial && streakManager != null)
+            streakManager.OnLose(levelManager.CurrentIndex);
+
         SoundManager.Instance.PlaySfx(loseGameSound);
         SetPanels(false, false, true, false);
         loseText.text = loseTextGame;
@@ -187,15 +204,6 @@ public class StateGame : MonoBehaviour
         gamePlay.ResetPlay();
         Init(levelManager.TimeLimit);
         clickHandler.OnResetEnd();
-    }
-
-    public void CloseWinPopup()
-    {
-        if (State != GameState.Won) return;
-
-        levelManager.CommitProgress(); 
-        Time.timeScale = 1f;
-        levelManager.LoadNextLevel();
     }
 
     public void ResumeGame()
