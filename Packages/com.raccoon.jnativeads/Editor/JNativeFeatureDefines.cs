@@ -20,6 +20,7 @@ namespace JKit.Monetize.Ads.Editor
         private static readonly string[] Features =
         {
             "JNATIVE_HAS_ADSOURCE", // NativeOverlay.OnAdPaidInfo + NativeAdSourceInfo
+            "JNATIVE_HAS_AD_UNIT_ID", // NativeAdSourceInfo.ad_unit_id
         };
 
         private static readonly NamedBuildTarget[] Targets =

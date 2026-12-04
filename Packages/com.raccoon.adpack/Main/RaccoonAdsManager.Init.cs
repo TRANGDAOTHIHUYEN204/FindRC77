@@ -269,7 +269,9 @@ namespace RCKit.Ads.Main
                 else if (isNative)
                 {
                     var multiAdExtraIds = unitConfig.GetMultiAdExtraIds();
-                    var isMultiAd = multiAdExtraIds.Count > 0;
+                    var tierSlots = unitConfig.GetTierSlots();
+                    // Tiered chỉ chạy trên layout inter2, kể cả khi chỉ có 1 slot.
+                    var isMultiAd = multiAdExtraIds.Count > 0 || tierSlots != null;
                     var layoutQuit = GetQuitLayoutNative(unitConfig.layout_quit_native, isMultiAd);
                     var layoutTemp = GetLayoutTemplateNative(unitConfig.layout_template_native, unitConfig.use_only_portrait);
 #if RACCOON_DEBUG_LAYOUT_NATIVE
@@ -283,9 +285,12 @@ namespace RCKit.Ads.Main
                         native.SetUseOnlyPortrait(unitConfig.use_only_portrait);
                     if (close_ad_on_click)
                         native.SetCloseAdAfterClickAd();
-                    if (isMultiAd)
+                    if (tierSlots != null)
+                        native.SetTieredAds(tierSlots);
+                    else if (multiAdExtraIds.Count > 0)
                         native.SetMultiAd(multiAdExtraIds.ToArray());
                     var temp = new RaccoonAdsInterstitial(native);
+                    temp.UseNativeReloadPolicy();
                     if(unitConfig.preload_ad)
                         temp.SetReloadAfterShow(unitConfig.preload_ad);
                     temp.SetReloadOnFail(unitConfig.reload_on_fail);
@@ -512,6 +517,10 @@ namespace RCKit.Ads.Main
         private bool pendingShowAdOpen;
         private Coroutine showAdOpenCoroutine, stopCheckingAdOpenCoroutine;
 
+        /// Patch RC77: game gán để bỏ App Open khi quay lại app (VD đã mua No Ads) mà không dùng
+        /// removable của RCKit, vì unit App Open dùng chung với reward.
+        public static System.Func<bool> ShouldSkipAppOpen;
+
         private IEnumerator StartDelayedOnCheckingPauseApp()
         {
             yield return new WaitForSeconds(3f);
@@ -551,7 +560,8 @@ namespace RCKit.Ads.Main
         private void TryShowAppOpenOnForeground()
         {
             if (!_startCheckShowAppOpenAds || _stopCheckingPausedApp) return;
-        
+            if (ShouldSkipAppOpen != null && ShouldSkipAppOpen()) return;
+
             if (AdLoadingGate.Instance != null
                 && AdLoadingGate.Instance.IsAdShowing)
                 return;

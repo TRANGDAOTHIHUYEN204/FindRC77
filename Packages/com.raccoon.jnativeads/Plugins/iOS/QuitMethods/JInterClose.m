@@ -181,7 +181,12 @@
 // fixed-size there, so resize them explicitly here too.
 - (void)applyButtonScale {
   CGFloat boxSize = kJInterCloseBoxCloseBaseSize * self.buttonScale;
-  CGFloat buttonSize = kJInterCloseQuitButtonBaseSize * self.buttonScale;
+  // Non-FAN: fixed, smaller tap target (unscaled); boxClose/glyph keep the
+  // scaled size, so the tap area is smaller than the visible close image
+  // (same as Android's InterClose2/3).
+  CGFloat buttonSize = [self.nativeOverlay isCurrentAdFan]
+                           ? kJInterCloseQuitButtonBaseSize * self.buttonScale
+                           : kJInterCloseQuitButtonSizeNonFan;
   CGFloat haloSize = boxSize * kJInterCloseHaloScale;
 
   CGRect boxFrame = self.boxClose.frame;

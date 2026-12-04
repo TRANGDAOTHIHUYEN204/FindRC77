@@ -40,7 +40,17 @@ public class IapService : MonoBehaviour
     private string _buyingProductId;
     private Action<bool> _buyCallback;
 
+    /// Kết quả mua có thể về trước hoặc sau sự kiện quay lại app, nên chặn thêm một lúc sau khi xong.
+    private const float PurchaseReturnGraceSeconds = 3f;
+    private float _purchaseGraceUntil;
+
     public bool IsReady { get; private set; }
+
+    /// Đang mở màn thanh toán của store (hoặc vừa xong): App Open không được hiện khi người chơi
+    /// quay lại game từ màn đó. NoAdsOffer gắn cờ này vào hook App Open của RCKit.
+    public static bool IsInPurchaseFlow =>
+        _instance != null &&
+        (_instance._buyCallback != null || Time.realtimeSinceStartup < _instance._purchaseGraceUntil);
 
     /// Bắn khi đã lấy được thông tin sản phẩm (giá theo vùng) từ store.
     public event Action OnProductsReady;
@@ -208,6 +218,7 @@ public class IapService : MonoBehaviour
 
     private void FinishBuy(bool ok)
     {
+        _purchaseGraceUntil = Time.realtimeSinceStartup + PurchaseReturnGraceSeconds;
         var cb = _buyCallback;
         _buyCallback = null;
         _buyingProductId = null;

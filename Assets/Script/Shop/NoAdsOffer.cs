@@ -58,9 +58,25 @@ public static class NoAdsOffer
         OnOwned?.Invoke();
     }
 
-    /// Báo cho SDK quảng cáo tắt các loại quảng cáo không có thưởng.
-    /// Trả về true khi SDK đã nhận (hoặc không cần làm gì nữa); false nếu SDK chưa init xong.
+    /// Ad đầu ở LoadingScene (RaccoonAdsFirst) và App Open khi quay lại app (RCKit tự gọi)
+    /// không đi qua AdsController nên chặn bằng hook riêng.
+    /// App Open còn bị chặn khi người chơi quay lại từ màn thanh toán của store.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void HookSdkAds()
+    {
+        RaccoonAdsFirst.ShouldSkipAd = () => IsOwned;
+        RaccoonAdsManager.ShouldSkipAppOpen = () => IsOwned || IapService.IsInPurchaseFlow;
+    }
+
+    /// Áp gói No Ads lên SDK quảng cáo.
+    /// Trả về true khi xong (hoặc không cần làm gì nữa); false nếu SDK chưa init xong.
     /// IapService gọi liên tục tới khi true, nên áp được ngay khi SDK vừa init.
+    ///
+    /// CỐ Ý không dùng AddRemovableAd / SetAdsRemoved của RCKit: cả game chỉ có 1 ad unit, dùng
+    /// chung cho cả reward. Đánh dấu unit đó removable thì RCKit bỏ qua luôn reward và báo thành
+    /// công (người chơi nhận thưởng không cần xem ad). Còn SetAdsRemoved khi không có unit
+    /// removable nào thì removables = null → RCKit ném NullReferenceException ở mọi ShowAd.
+    /// Ad không thưởng bị chặn ở AdsController (BlockedByNoAds) và 2 hook trong HookSdkAds.
     public static bool ApplyToAds()
     {
 #if ENABLE_RACCOON_ADMOB
@@ -68,17 +84,11 @@ public static class NoAdsOffer
 
         var mgr = RaccoonAdsManager.Instance;
         if (mgr == null || !mgr.Initialized) return false;
-        if (mgr.IsAdsRemoved) return true;
 
         try
         {
-            foreach (AD_TYPE type in Enum.GetValues(typeof(AD_TYPE)))
-                if (!AdsController.IsRewardType(type))
-                    mgr.AddRemovableAd(type);
-
-            mgr.SetAdsRemoved();
             mgr.HideAllBanner();
-            Debug.Log("[NoAds] Ads removed in SDK.");
+            Debug.Log("[NoAds] Non-reward ads blocked.");
         }
         catch (Exception e)
         {

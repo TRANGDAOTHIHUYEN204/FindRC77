@@ -42,4 +42,11 @@
 // sequence, or hides when there's nothing left (or it's not multi-ad).
 - (void)onQuitRequested;
 
+// YES when the ad was served by the Meta/Facebook (FAN) mediation adapter -
+// mirrors Android's NativeAd.isFan().
++ (BOOL)isFanNativeAd:(GADNativeAd *)nativeAd;
+// Whether the ad currently on screen (current multi-ad slot, or the single
+// ad) is a FAN ad - mirrors Android's isCurrentAdFan().
+- (BOOL)isCurrentAdFan;
+
 @end

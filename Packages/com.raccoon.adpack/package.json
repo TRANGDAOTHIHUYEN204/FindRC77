@@ -1,6 +1,6 @@
 {
   "name": "com.raccoon.adpack",
-  "version": "0.0.111",
+  "version": "0.0.115",
   "displayName": "Raccoon Ads Package Test",
   "description": "Android & iOS overlay ads integration for Unity, built on Google Mobile Ads SDK.",
   "unity": "2023.1",
@@ -14,5 +14,5 @@
       "path": "Samples~"
     }
   ],
-  "_fingerprint": "5e4d3f6a71e281c4ac5d7183ed5b3980d8d0538d"
+  "_fingerprint": "bd77904b99a0898b16821c179042cd2238036d89"
 }

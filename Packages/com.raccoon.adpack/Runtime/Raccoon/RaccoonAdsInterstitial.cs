@@ -20,10 +20,15 @@ namespace RCKit.Ads.Raccoon
         // Số lần load fail liên tiếp — giãn delay reload: base, x2, x4... tối đa MaxReloadDelay.
         private int _consecutiveFails;
         private const float MaxReloadDelay = 15f;
+        private const float NativeMaxReloadDelay = 60f;
+        private const float OfflineRecheckSeconds = 5f;
+        private float _maxReloadDelay = MaxReloadDelay;
+        private bool _waitForNetwork;
+        private bool _isWaitingForNetwork;
 
         private float NextReloadDelay()
         {
-            var delay = Mathf.Min(_reloadInterval * (1 << Mathf.Min(_consecutiveFails, 10)), MaxReloadDelay);
+            var delay = Mathf.Min(_reloadInterval * (1 << Mathf.Min(_consecutiveFails, 10)), _maxReloadDelay);
             _consecutiveFails++;
             return delay;
         }
@@ -71,6 +76,16 @@ namespace RCKit.Ads.Raccoon
         }
 
         /// <summary>
+        /// Native (JNative) load nhiều id/tier mỗi lượt nên retry thưa hơn: delay tối đa 60s, và khi mất mạng
+        /// thì không retry mà chờ có mạng lại (kiểm tra mỗi 5s) rồi load ngay.
+        /// </summary>
+        public void UseNativeReloadPolicy()
+        {
+            _maxReloadDelay = NativeMaxReloadDelay;
+            _waitForNetwork = true;
+        }
+
+        /// <summary>
         /// Nếu đang có 1 lượt load dở (in-flight): để nó chạy tiếp bình thường, nhưng nếu lượt đó fail
         /// thì không tự reload lại nữa (chỉ áp dụng 1 lần cho lượt fail kế tiếp). Nếu lượt đó load thành
         /// công thì không ảnh hưởng gì, ad vẫn cache sẵn sàng như bình thường.
@@ -98,9 +113,23 @@ namespace RCKit.Ads.Raccoon
                 return;
             }
             if (!reload_on_fail) return;
-            await Awaitable.WaitForSecondsAsync(NextReloadDelay());
+            if (_waitForNetwork && IsOffline)
+            {
+                // Chỉ 1 vòng chờ mạng; fail khác trong lúc này (vd Load() từ AdLoadingGate) không tạo thêm vòng.
+                if (_isWaitingForNetwork) return;
+                _isWaitingForNetwork = true;
+                while (IsOffline)
+                    await Awaitable.WaitForSecondsAsync(OfflineRecheckSeconds);
+                _isWaitingForNetwork = false;
+            }
+            else
+            {
+                await Awaitable.WaitForSecondsAsync(NextReloadDelay());
+            }
             _interstitial.Load();
         }
+
+        private static bool IsOffline => Application.internetReachability == NetworkReachability.NotReachable;
 
         public void Load()
         {

@@ -28,7 +28,7 @@ namespace RCKit.Ads.JNative
         {
 #if JNATIVE_HAS_ADSOURCE
             overlay.OnAdPaidInfo += (adValue, source) =>
-                GoogleAdsMediation.RaisePaid(adValue, adUnitId, AdPaidInfo.FormatNative, ToAdSource(source));
+                GoogleAdsMediation.RaisePaid(adValue, ServedAdUnitId(source), AdPaidInfo.FormatNative, ToAdSource(source));
 #else
             overlay.OnAdPaid += adValue =>
                 GoogleAdsMediation.RaisePaid(adValue, adUnitId, AdPaidInfo.FormatNative, AdSource.FromResponseInfo(null));
@@ -36,6 +36,15 @@ namespace RCKit.Ads.JNative
         }
 
 #if JNATIVE_HAS_ADSOURCE
+        // Ad đôi / tier: revenue phải ghi vào id thật đã trả ad (medium, all, ad 2...), không phải id chính.
+        private string ServedAdUnitId(NativeAdSourceInfo source)
+        {
+#if JNATIVE_HAS_AD_UNIT_ID
+            if (source != null && !string.IsNullOrEmpty(source.ad_unit_id)) return source.ad_unit_id;
+#endif
+            return adUnitId;
+        }
+
         private static AdSource ToAdSource(NativeAdSourceInfo s)
         {
             if (s == null) return AdSource.FromResponseInfo(null);

@@ -4,6 +4,11 @@
 #import "JBaseNativeLayout.h"
 #import "JNativeOverlay.h"
 
+@interface JBaseNativeLayout ()
+@property(nonatomic, assign) CGRect originalMediaFrame;
+@property(nonatomic, assign) BOOL hasOriginalMediaFrame;
+@end
+
 @implementation JBaseNativeLayout
 
 #pragma mark - Initialization
@@ -239,5 +244,35 @@
     return [stars copy];
 }
 
+#pragma mark - Media vs. quit bar
+
+- (void)applyMediaTopBelowQuitBar:(BOOL)belowQuitBar {
+  if (!self.mediaView || !self.quitLayoutContainer) return;
+
+  // Frames are only set once in setupLayout, so the first call sees the
+  // original media frame - keep it to restore for FAN ads.
+  if (!self.hasOriginalMediaFrame) {
+    self.originalMediaFrame = self.mediaView.frame;
+    self.hasOriginalMediaFrame = YES;
+  }
+  CGRect media = self.originalMediaFrame;
+
+  if (belowQuitBar) {
+    CGRect quit = self.quitLayoutContainer.frame;
+    BOOL overlapsHorizontally = CGRectGetMinX(quit) < CGRectGetMaxX(media) &&
+                                CGRectGetMaxX(quit) > CGRectGetMinX(media);
+    CGFloat quitBottom = CGRectGetMaxY(quit);
+    if (overlapsHorizontally && CGRectGetMinY(media) < quitBottom &&
+        quitBottom < CGRectGetMaxY(media)) {
+      CGFloat bottom = CGRectGetMaxY(media);
+      media.origin.y = quitBottom;
+      media.size.height = bottom - quitBottom;
+    }
+  }
+
+  self.mediaView.frame = media;
+}
+
 @end
+
 

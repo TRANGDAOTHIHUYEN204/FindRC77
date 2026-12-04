@@ -32,15 +32,10 @@ public class AdsController : MonoBehaviour
     public float InterTimer => _interTimer;
     public bool GameplayStarted => _gameplayStarted;
 
-    /// Quảng cáo có thưởng (REWARD_ITEM*): vẫn chạy kể cả khi đã mua gói No Ads.
-    public static bool IsRewardType(AD_TYPE type)
-    {
-        int v = (int)type;
-        return v >= 40 && v < 60;
-    }
-
-    /// Đã mua No Ads → chặn mọi quảng cáo không có thưởng.
-    private static bool IsBlockedByNoAds(AD_TYPE type) => NoAdsOffer.IsOwned && !IsRewardType(type);
+    /// Cả game dùng chung 1 ad unit native (RaccoonAdSetting.asset) cho second / inter / reward,
+    /// nên không nhận ra quảng cáo có thưởng qua AD_TYPE được: mỗi chỗ gọi TryShow tự báo isReward.
+    /// Đã mua No Ads → chặn mọi quảng cáo không có thưởng; reward vẫn chạy.
+    private static bool BlockedByNoAds => NoAdsOffer.IsOwned;
 
     private void Awake()
     {
@@ -193,7 +188,7 @@ public class AdsController : MonoBehaviour
 #if ENABLE_RACCOON_ADMOB
         var mgr = RaccoonAdsManager.Instance;
 
-        if (mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(interAd))
+        if (mgr == null || !mgr.Initialized || BlockedByNoAds)
             return;
 
         if (_interPending)
@@ -233,7 +228,7 @@ public class AdsController : MonoBehaviour
 
         var mgr = RaccoonAdsManager.Instance;
 
-        if (mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(secondAd))
+        if (mgr == null || !mgr.Initialized || BlockedByNoAds)
             return;
 
         if (mgr.AdsIsReady(secondAd))
@@ -270,7 +265,7 @@ public class AdsController : MonoBehaviour
 
         var mgr = RaccoonAdsManager.Instance;
 
-        if (mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(secondAd))
+        if (mgr == null || !mgr.Initialized || BlockedByNoAds)
             return false;
 
         return mgr.AdsIsReady(secondAd);
@@ -300,6 +295,7 @@ public class AdsController : MonoBehaviour
 
         TryShow(
             secondAd,
+            false,
             false,
             shown =>
             {
@@ -347,9 +343,9 @@ public class AdsController : MonoBehaviour
 #if ENABLE_RACCOON_ADMOB
         var mgr = RaccoonAdsManager.Instance;
 
-        if (mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(interAd))
+        if (mgr == null || !mgr.Initialized || BlockedByNoAds)
         {
-            Trace("INTER BLOCK: mgr == null || !mgr.Initialized || mgr.IsAdsRemoved || IsBlockedByNoAds(interAd)");
+            Trace("INTER BLOCK: mgr == null || !mgr.Initialized || BlockedByNoAds");
             return false;
         }
 
@@ -385,7 +381,7 @@ public class AdsController : MonoBehaviour
         _interPending = true;
         Trace("INTER PENDING SET");
 
-        TryShow(interAd, true, shown =>
+        TryShow(interAd, false, true, shown =>
             {
                 Debug.Log($"[Ads] Inter Ad Result: {shown}");
 
@@ -419,7 +415,7 @@ public class AdsController : MonoBehaviour
             return;
         }
 
-        TryShow(rewardAd, false, ok =>
+        TryShow(rewardAd, true, false, ok =>
         {
             Debug.Log($"[Ads] Reward Ad Result: {ok}");
 
@@ -432,16 +428,15 @@ public class AdsController : MonoBehaviour
         }, rewardShowTimeout);
     }
 
-    private void TryShow(AD_TYPE type, bool requireReady, Action<bool> onDone, float timeout = 60f, Action onStart = null)
+    private void TryShow(AD_TYPE type, bool isReward, bool requireReady, Action<bool> onDone, float timeout = 60f, Action onStart = null)
     {
-        Debug.Log($"[Ads] TryShow: {type}");
+        Debug.Log($"[Ads] TryShow: {type} reward={isReward}");
 
 #if ENABLE_RACCOON_ADMOB
         var mgr = RaccoonAdsManager.Instance;
 
         // Quảng cáo có thưởng không bao giờ bị chặn bởi No Ads.
-        if (mgr == null || !mgr.Initialized ||
-            (!IsRewardType(type) && (mgr.IsAdsRemoved || IsBlockedByNoAds(type))))
+        if (mgr == null || !mgr.Initialized || (!isReward && BlockedByNoAds))
         {
             Debug.LogWarning("[Ads] SDK unavailable or ads removed.");
             onDone?.Invoke(false);

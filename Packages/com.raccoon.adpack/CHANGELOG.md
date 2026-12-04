@@ -5,6 +5,29 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.115] - 2026-11-30
+
+### Changed
+- Không đổi code so với 0.0.114; bump để CI tạo lại tag alpha (tag `0.0.114-alpha` bị GitHub từ chối khi push).
+
+## [0.0.114] - 2026-11-30
+
+### Changed
+- Native (JNative) reload khi load fail: delay tối đa 60s (thay vì 15s), và khi mất mạng thì không retry mà chờ có mạng lại (kiểm tra mỗi 5s) rồi load ngay. Interstitial AdMob giữ nguyên 15s.
+
+## [0.0.113] - 2026-11-30
+
+### Added
+- Native ad đôi theo tier (Android): mỗi ad có 3 id high/medium/all (`ad_id_android` / `ad_id_android_2` là high, thêm `ad_id_android_medium`, `ad_id_android_all`, `ad_id_android_2_medium`, `ad_id_android_2_all`). Native load waterfall high → medium → all, giữ ad dư cho lần show sau và show tier tốt nhất có sẵn. Ad 2 load ngay khi ad 1 có kết quả, load success báo về khi ad 2 sẵn sàng hoặc tối đa 3s. Cần `com.raccoon.jnativeads` >= 0.0.126.
+- Điền tier cho 1 ad (không bật Is Multi Ad) cũng tự chuyển sang layout inter2.
+- Inspector cảnh báo khi unit ad đôi / tier chưa bật Preload Ad.
+
+### Fixed
+- Revenue JNative (AppsFlyer/Firebase/TikTok) ghi vào id thật đã trả ad (tier medium/all, ad 2) thay vì luôn là `ad_id` chính. Cần plugin khai báo `JNATIVE_HAS_AD_UNIT_ID` (`com.raccoon.jnativeads` >= 0.0.126); plugin cũ giữ hành vi cũ.
+
+### Notes
+- iOS chưa hỗ trợ tier: vẫn gửi format cũ `id1_id2`, field tier bị bỏ qua.
+
 ## [0.0.111] - 2026-11-20
 
 ### Fixed

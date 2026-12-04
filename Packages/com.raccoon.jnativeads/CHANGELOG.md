@@ -5,6 +5,42 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.129] - 2026-11-30
+
+### Fixed
+- Android ad đôi: thanh loading chia đúng số ad (trước đây sang ad 2 bị gộp thành 1 thanh full); ad bị bỏ qua không còn được đếm vào "N of M".
+- Android ad đôi: `Show()` khi ad trong kho đã hết hạn (55 phút) hoặc bị overlay khác lấy thì tự load lại rồi show, thay vì treo. Load lại fail thì bắn `OnClosed` để game chạy tiếp (không bắn thêm `OnLoadSucceed`/`OnLoadFailed`).
+- Android ad đôi: impression/paid đến muộn của ad đã trả lại kho vẫn được báo về Unity.
+
+### Changed
+- Android: ad trong kho quá 55 phút chưa show được dọn ngay khi hết hạn thay vì chờ lần dùng kế tiếp.
+
+## [0.0.128] - 2026-11-30
+
+### Fixed
+- Android `LoadAdError` đọc message ngay rồi `Dispose()` object lỗi Java, không giữ global ref chờ GC.
+
+## [0.0.127] - 2026-11-30
+
+### Fixed
+- Android ad đôi: ad đã hiện nhưng chưa có impression được trả lại kho, nếu sau đó mới nhận impression thì bị bỏ khỏi kho thay vì show lại lần nữa.
+
+## [0.0.126] - 2026-11-30
+
+### Added
+- Android: ad đôi (`inter2`) nhận ad unit dạng JSON theo tier `{"v":2,"slots":[{"high":..,"medium":..,"all":..},..]}`. Mỗi slot load waterfall high → medium → all, ad dư được giữ trong kho dùng chung (sống qua `Destroy()`/`Load()`) và lúc show lấy tier tốt nhất có sẵn. Ad 2 load ngay khi ad 1 có kết quả; `OnLoadSucceed` chờ ad 2 tối đa 3s (bỏ chờ nếu ad 1 về sau 7s). Tier không trả về sau 3s thì gọi luôn tier kế. Format cũ `id1_id2` vẫn chạy (mỗi slot 1 tier).
+- `NativeAdSourceInfo.ad_unit_id`: id thật đã trả ad (tier/slot). Trống trên iOS. Kèm define `JNATIVE_HAS_AD_UNIT_ID`.
+
+### Changed
+- Android `inter2` ad đôi: `show()` khi đang hiện ad bị bỏ qua thay vì render lại.
+
+## [0.0.125] - 2026-11-25
+
+### Changed
+- iOS: phân biệt ad FAN (adapter Meta/Facebook) và non-FAN (AdMob…) giống Android.
+  - Vùng bấm nút X (`inter`/`inter3`/`inter2`): non-FAN cố định 15pt, FAN giữ `30 × scale` (≈12pt).
+  - Layout Portrait/Landscape: non-FAN đẩy media xuống dưới quit bar để X không đè lên ad; FAN giữ nguyên (X đè lên media).
+
 ## [0.0.124] - 2026-11-20
 
 ### Changed

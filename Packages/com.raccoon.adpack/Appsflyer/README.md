@@ -13,4 +13,5 @@
 - `GameAppsFlyer.OnOrganicResolved += organic => ...`: đăng ký lúc đã có kết quả thì được gọi ngay, gọi lại nếu kết quả đổi.
 - Ví dụ nối với package noti: `GameAppsFlyer.OnOrganicResolved += RaccoonNoti.SetOrganic;`
 - **iOS:** không đọc nguồn cài (code bị loại khi build iOS), `IsOrganic` luôn `null` và event không bao giờ gọi. Mục đích là game không chạy khác nhau giữa người review của Apple (luôn organic) và người dùng thật, tránh bị reject theo Guideline 2.3.1. Đừng tự đọc `af_status` trên iOS để bật/tắt tính năng.
+- **iOS không đăng ký conversion data:** `initSDK(devKey, appId, null)`, nên SDK không gọi `onConversionDataSuccess` / `onAppOpenAttribution` trên iOS. App mới có callback nguồn cài dễ bị App Review reject 5.6 "unusual behavior". Install + ad revenue vẫn ghi nhận bình thường.
 - Không có define `ENABLE_APPSFLYER` thì API vẫn có (để code game compile được) nhưng không bao giờ có kết quả.

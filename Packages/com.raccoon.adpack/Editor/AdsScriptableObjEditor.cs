@@ -89,6 +89,10 @@ namespace RCKit.Ads.Main.Editor
             var isMultiAd3Prop = element.FindPropertyRelative("is_multi_ad_3");
             var adIdAndroid3Prop = element.FindPropertyRelative("ad_id_android_3");
             var adIdIos3Prop = element.FindPropertyRelative("ad_id_ios_3");
+            var adIdAndroidMediumProp = element.FindPropertyRelative("ad_id_android_medium");
+            var adIdAndroidAllProp = element.FindPropertyRelative("ad_id_android_all");
+            var adIdAndroid2MediumProp = element.FindPropertyRelative("ad_id_android_2_medium");
+            var adIdAndroid2AllProp = element.FindPropertyRelative("ad_id_android_2_all");
             var removableProp = element.FindPropertyRelative("removable");
             var preloadAdProp = element.FindPropertyRelative("preload_ad");
             var reloadOnFailProp = element.FindPropertyRelative("reload_on_fail");
@@ -124,6 +128,10 @@ namespace RCKit.Ads.Main.Editor
                 if (_platformView is AdIdPlatformView.All or AdIdPlatformView.iOS)
                     EditorGUILayout.PropertyField(adIdIosProp, new GUIContent("Ad Id (iOS)"));
 
+                var showAndroid = _platformView is AdIdPlatformView.All or AdIdPlatformView.Android;
+                if (isNative && !isBannerFamily && showAndroid)
+                    DrawTierFields(adIdAndroidMediumProp, adIdAndroidAllProp, "");
+
                 if (isNative && !isBannerFamily)
                 {
                     EditorGUILayout.PropertyField(isMultiAdProp, new GUIContent("Is Multi Ad",
@@ -137,6 +145,7 @@ namespace RCKit.Ads.Main.Editor
                             if (string.IsNullOrEmpty(adIdAndroid2Prop.stringValue))
                                 EditorGUILayout.HelpBox("Ad Id 2 (Android) không được để trống khi bật Is Multi Ad.",
                                     MessageType.Error);
+                            DrawTierFields(adIdAndroid2MediumProp, adIdAndroid2AllProp, " 2");
                         }
                         if (_platformView is AdIdPlatformView.All or AdIdPlatformView.iOS)
                         {
@@ -177,6 +186,12 @@ namespace RCKit.Ads.Main.Editor
                 {
                     EditorGUILayout.PropertyField(preloadAdProp, new GUIContent("Preload Ad",
                         "Tự reload ad ngay sau khi show xong, áp dụng cho mọi loại ad trừ họ Banner."));
+                    var hasTiers = HasValue(adIdAndroidMediumProp) || HasValue(adIdAndroidAllProp) ||
+                                   (isMultiAdProp.boolValue && (HasValue(adIdAndroid2MediumProp) || HasValue(adIdAndroid2AllProp)));
+                    if (isNative && (isMultiAdProp.boolValue || hasTiers) && !preloadAdProp.boolValue)
+                        EditorGUILayout.HelpBox(
+                            "Ad đôi / tier nên bật Preload Ad: không preload thì lần show nào cũng phải chờ load waterfall + chờ ad 2 (tối đa 3s) trên màn loading.",
+                            MessageType.Warning);
                 }
 
                 EditorGUILayout.PropertyField(reloadOnFailProp, new GUIContent("Reload On Fail",
@@ -209,6 +224,16 @@ namespace RCKit.Ads.Main.Editor
             EditorGUILayout.EndVertical();
 
             return didRemove;
+        }
+
+        private static bool HasValue(SerializedProperty prop) => !string.IsNullOrEmpty(prop.stringValue);
+
+        private static void DrawTierFields(SerializedProperty mediumProp, SerializedProperty allProp, string suffix)
+        {
+            EditorGUILayout.PropertyField(mediumProp, new GUIContent($"Ad Id{suffix} Medium (Android)",
+                "Tier fallback khi tier high (ô Ad Id phía trên) không có ad. Để trống = không dùng."));
+            EditorGUILayout.PropertyField(allProp, new GUIContent($"Ad Id{suffix} All (Android)",
+                "Tier fallback cuối cùng. Để trống = không dùng."));
         }
 
         private void DrawDuplicateWarning()

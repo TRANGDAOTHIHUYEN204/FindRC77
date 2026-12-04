@@ -31,6 +31,23 @@ namespace RCKit.Ads.JNative
         private bool _forceAdPortrait = false;
         private bool _isMultiAd;
         private List<string> _extraAdUnitIds;
+        private List<TierSlot> _tierSlots;
+
+        // Field name = key native đọc trong JSON ("high"/"medium"/"all"), đừng đổi tên.
+        [Serializable]
+        private class TierSlot
+        {
+            public string high;
+            public string medium;
+            public string all;
+        }
+
+        [Serializable]
+        private class TieredAdUnit
+        {
+            public int v = 2;
+            public List<TierSlot> slots;
+        }
 
         public JNativeAdsInterstitial(string adUnitId, bool supportMedia = true, string quitLayout = "inter", string template = "", bool reloadOnClick = true) : base(adUnitId, supportMedia)
         {
@@ -197,9 +214,33 @@ namespace RCKit.Ads.JNative
             _extraAdUnitIds = ids;
         }
 
-        // Ghép ad id chính + các id phụ bằng "_" (format native SDK đang dùng: "id1_id2" hoặc "id1_id2_id3").
+        /// <summary>
+        /// Bật ad đôi theo tier (Android, cần com.raccoon.jnativeads >= 0.0.126): mỗi phần tử là 1 slot
+        /// {high, medium, all}, id trống được bỏ qua. Native load waterfall high → medium → all và show tier tốt nhất có sẵn.
+        /// </summary>
+        public void SetTieredAds(IList<string[]> slots)
+        {
+            if (slots == null || slots.Count == 0) return;
+            var result = new List<TierSlot>(slots.Count);
+            foreach (var tiers in slots)
+            {
+                if (tiers == null) continue;
+                result.Add(new TierSlot
+                {
+                    high = tiers.Length > 0 ? tiers[0] ?? "" : "",
+                    medium = tiers.Length > 1 ? tiers[1] ?? "" : "",
+                    all = tiers.Length > 2 ? tiers[2] ?? "" : "",
+                });
+            }
+            if (result.Count == 0) return;
+            _tierSlots = result;
+        }
+
+        // Tiered: JSON {"v":2,"slots":[{high,medium,all},..]}. Legacy: ghép bằng "_" ("id1_id2" hoặc "id1_id2_id3").
         private string BuildAdUnitId()
         {
+            if (_tierSlots != null)
+                return JsonUtility.ToJson(new TieredAdUnit { slots = _tierSlots });
             if (!_isMultiAd || _extraAdUnitIds == null || _extraAdUnitIds.Count == 0) return adUnitId;
             return adUnitId + "_" + string.Join("_", _extraAdUnitIds);
         }

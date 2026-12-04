@@ -463,6 +463,8 @@ namespace JKit.Monetize.Ads
         public string mediation_group_name = string.Empty;
         public string mediation_ab_test_name = string.Empty;
         public string mediation_ab_test_variant = string.Empty;
+        // Unit that actually served the ad (tier/slot of a multi-ad sequence). Empty on iOS and older Android builds.
+        public string ad_unit_id = string.Empty;
 
         public static NativeAdSourceInfo FromJson(string json)
         {

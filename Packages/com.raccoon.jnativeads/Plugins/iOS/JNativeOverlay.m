@@ -496,6 +496,22 @@
   };
 }
 
++ (BOOL)isFanNativeAd:(GADNativeAd *)nativeAd {
+  NSString *className =
+      nativeAd.responseInfo.loadedAdNetworkResponseInfo.adNetworkClassName.lowercaseString;
+  if (className.length == 0) return NO;
+  return [className containsString:@"meta"] || [className containsString:@"facebook"];
+}
+
+- (BOOL)isCurrentAdFan {
+  if (self.isMultiAd) {
+    NSInteger index = self.currentAdSlot - 1;
+    if (index < 0 || index >= (NSInteger)self.slotData.count) return NO;
+    return [JNativeOverlay isFanNativeAd:self.slotData[index].nativeAd];
+  }
+  return [JNativeOverlay isFanNativeAd:self.nativeAd];
+}
+
 + (NSDictionary<NSString *, NSString *> *)adSourceInfoForNativeAd:(GADNativeAd *)nativeAd {
   GADResponseInfo *info = nativeAd.responseInfo;
   GADAdNetworkResponseInfo *adapter = info.loadedAdNetworkResponseInfo;

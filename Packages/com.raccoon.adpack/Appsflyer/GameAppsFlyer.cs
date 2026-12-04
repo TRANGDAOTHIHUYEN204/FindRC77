@@ -138,6 +138,16 @@ namespace Raccoon
         private bool _initialized = false;
         public bool isSandbox = false;          // ⚠️ Set false before releasing!
 
+        [Header("Ad impression threshold (USD) - tối thiểu 0.005")]
+        public double defaultRevenueThreshold = AdRevenueFilter.MinThreshold;
+        public double tier1RevenueThreshold = AdRevenueFilter.DefaultTier1Threshold;
+        public string[] tier1Countries = (string[])AdRevenueFilter.DefaultTier1Countries.Clone();
+
+        private void Awake()
+        {
+            AdRevenueFilter.Configure(defaultRevenueThreshold, tier1RevenueThreshold, tier1Countries);
+        }
+
         // Start is called before the first frame update
         void Start()
         {
@@ -151,7 +161,14 @@ namespace Raccoon
 #else
             var appId = GetAppId(false);
 #endif
+#if UNITY_IOS
+            // iOS: KHÔNG đăng ký nhận conversion data (af_status / nguồn cài).
+            // App Review (Guideline 5.6 "unusual behavior") coi việc app mới đăng ký callback nguồn cài là dấu hiệu
+            // có thể chạy khác nhau giữa reviewer và user thật. Install + ad revenue vẫn được ghi nhận bình thường.
+            AppsFlyer.initSDK(devKey, appId, null);
+#else
             AppsFlyer.initSDK(devKey, appId, this);
+#endif
             //******************************/
             if (enableAppsFlyerPurchase)
             {
@@ -245,6 +262,7 @@ namespace Raccoon
 
             AppsFlyer.logAdRevenue(logRevenue, additionalParams);
             Debug.Log($"[AppsFlyer] Logged Ad Revenue: {realRevenue} {currency}, type: {ad_type}, unit: {ad_unit}");
+            LogAdImpressionEvent(realRevenue, currency);
         }
         
         public static void SendAdRevenue(double revenue, string currency)
@@ -268,6 +286,20 @@ namespace Raccoon
 
             AppsFlyer.logAdRevenue(logRevenue, additionalParams);
             Debug.Log($"[AppsFlyer] Logged Ad Revenue: {realRevenue} {currency}");
+            LogAdImpressionEvent(realRevenue, currency);
+        }
+
+        // Chỉ bắn khi impression >= ngưỡng theo quốc gia (AdRevenueFilter), kèm af_revenue + af_currency = USD.
+        private static void LogAdImpressionEvent(double value, string currency)
+        {
+            if (!AdRevenueFilter.ShouldLog(value, currency)) return;
+            var eventValues = new Dictionary<string, string>
+            {
+                { AFInAppEvents.REVENUE, value.ToString(CultureInfo.InvariantCulture) },
+                { AFInAppEvents.CURRENCY, AdRevenueFilter.Currency }
+            };
+            AppsFlyer.sendEvent(AdRevenueFilter.EventName, eventValues);
+            Debug.Log($"[AppsFlyer] Logged {AdRevenueFilter.EventName}: {value} {AdRevenueFilter.Currency}");
         }
 
         public void didReceivePurchaseRevenueValidationInfo(string validationInfo)
@@ -301,13 +333,17 @@ namespace Raccoon
             // Get the country name
             var realRevenue = (double)revenue / microvalue;
             Debug.Log($"[AppsFlyer] Logged Ad Revenue: {realRevenue} {currency}, type: {ad_type}, unit: {ad_unit}");
+            if (AdRevenueFilter.ShouldLog(realRevenue, currency))
+                Debug.Log($"[AppsFlyer] Logged {AdRevenueFilter.EventName}: {realRevenue} {AdRevenueFilter.Currency}");
         }
-        
+
         public static void SendAdRevenue(double revenue, string currency)
         {
             // Get the country name
             var realRevenue = (double)revenue / microvalue;
             Debug.Log($"[AppsFlyer] Logged Ad Revenue: {realRevenue} {currency}");
+            if (AdRevenueFilter.ShouldLog(realRevenue, currency))
+                Debug.Log($"[AppsFlyer] Logged {AdRevenueFilter.EventName}: {realRevenue} {AdRevenueFilter.Currency}");
         }
     }
 #endif

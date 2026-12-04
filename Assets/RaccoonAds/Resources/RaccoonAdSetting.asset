@@ -15,88 +15,20 @@ MonoBehaviour:
   use_test_ad: 0
   AdUnitConfigs:
   - ad_type: 110
-    ad_id_android: ca-app-pub-8190506959251235/3857702451
+    ad_id_android: ca-app-pub-8190506959251235/7627434808
     ad_id_ios: 
-    is_multi_ad: 0
-    ad_id_android_2: 
+    is_multi_ad: 1
+    ad_id_android_2: ca-app-pub-8190506959251235/3069689807
     ad_id_ios_2: 
     is_multi_ad_3: 0
     ad_id_android_3: 
     ad_id_ios_3: 
+    ad_id_android_medium: ca-app-pub-8190506959251235/7787004879
+    ad_id_android_all: ca-app-pub-8190506959251235/7192767649
+    ad_id_android_2_medium: ca-app-pub-8190506959251235/7707113825
+    ad_id_android_2_all: ca-app-pub-8190506959251235/5001271465
     removable: 0
-    preload_ad: 0
-    reload_on_fail: 1
-    time_close_native: 3
-    layout_quit_native: 2
-    layout_template_native: 0
-    layout_support_media: 1
-    has_close: 1
-    use_only_portrait: 0
-  - ad_type: 10
-    ad_id_android: ca-app-pub-8190506959251235/1778334024
-    ad_id_ios: 
-    is_multi_ad: 0
-    ad_id_android_2: 
-    ad_id_ios_2: 
-    is_multi_ad_3: 0
-    ad_id_android_3: 
-    ad_id_ios_3: 
-    removable: 0
-    preload_ad: 0
-    reload_on_fail: 1
-    time_close_native: 3
-    layout_quit_native: 2
-    layout_template_native: 0
-    layout_support_media: 1
-    has_close: 1
-    use_only_portrait: 0
-  - ad_type: 30
-    ad_id_android: ca-app-pub-8190506959251235/1548388832
-    ad_id_ios: 
-    is_multi_ad: 0
-    ad_id_android_2: 
-    ad_id_ios_2: 
-    is_multi_ad_3: 0
-    ad_id_android_3: 
-    ad_id_ios_3: 
-    removable: 0
-    preload_ad: 0
-    reload_on_fail: 1
-    time_close_native: 3
-    layout_quit_native: 2
-    layout_template_native: 0
-    layout_support_media: 1
-    has_close: 1
-    use_only_portrait: 0
-  - ad_type: 50
-    ad_id_android: ca-app-pub-8190506959251235/9235307161
-    ad_id_ios: 
-    is_multi_ad: 0
-    ad_id_android_2: 
-    ad_id_ios_2: 
-    is_multi_ad_3: 0
-    ad_id_android_3: 
-    ad_id_ios_3: 
-    removable: 0
-    preload_ad: 0
-    reload_on_fail: 1
-    time_close_native: 3
-    layout_quit_native: 2
-    layout_template_native: 0
-    layout_support_media: 1
-    has_close: 1
-    use_only_portrait: 0
-  - ad_type: 11
-    ad_id_android: ca-app-pub-8190506959251235/3875169270
-    ad_id_ios: 
-    is_multi_ad: 0
-    ad_id_android_2: 
-    ad_id_ios_2: 
-    is_multi_ad_3: 0
-    ad_id_android_3: 
-    ad_id_ios_3: 
-    removable: 0
-    preload_ad: 0
+    preload_ad: 1
     reload_on_fail: 1
     time_close_native: 3
     layout_quit_native: 2

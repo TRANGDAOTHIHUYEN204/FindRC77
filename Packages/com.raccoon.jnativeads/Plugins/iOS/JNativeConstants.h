@@ -18,6 +18,10 @@ static const CGFloat kJInterCloseHaloScale = 1.8;
 // Base sizes (pt) at buttonScale == 1.0, matching InterClose3's dp constants.
 static const CGFloat kJInterCloseBoxCloseBaseSize = 50.0;
 static const CGFloat kJInterCloseQuitButtonBaseSize = 30.0;
+// Tap target for non-FAN (AdMob etc.) ads: fixed size, NOT multiplied by
+// the button scale - matches Android's QUIT_BUTTON_SIZE_NON_FAN_DP. FAN
+// (Meta/Facebook) ads keep kJInterCloseQuitButtonBaseSize * scale (~12pt).
+static const CGFloat kJInterCloseQuitButtonSizeNonFan = 15.0;
 
 static const NSTimeInterval kJInterCloseLoadingStage1Duration = 3.0;
 static const NSTimeInterval kJInterCloseLoadingStage2Duration = 2.0;

@@ -43,6 +43,11 @@ namespace RCKit.Ads.Main
                     is_multi_ad_3 = config.is_multi_ad_3,
                     ad_id_android_3 = config.is_multi_ad && config.is_multi_ad_3 ? testAdId : config.ad_id_android_3,
                     ad_id_ios_3 = config.is_multi_ad && config.is_multi_ad_3 ? testAdId : config.ad_id_ios_3,
+                    // Native gộp các tier trùng id, nên test mode chỉ còn 1 tier/slot nhưng vẫn đi luồng tiered.
+                    ad_id_android_medium = TestIdIfSet(config.ad_id_android_medium, testAdId),
+                    ad_id_android_all = TestIdIfSet(config.ad_id_android_all, testAdId),
+                    ad_id_android_2_medium = TestIdIfSet(config.ad_id_android_2_medium, testAdId),
+                    ad_id_android_2_all = TestIdIfSet(config.ad_id_android_2_all, testAdId),
                     removable = config.removable,
                     preload_ad = config.preload_ad,
                     reload_on_fail = config.reload_on_fail,
@@ -56,6 +61,9 @@ namespace RCKit.Ads.Main
             }
             return result;
         }
+
+        private static string TestIdIfSet(string adId, string testAdId) =>
+            string.IsNullOrEmpty(adId) ? adId : testAdId;
 
         // Test ad unit id chính thức của AdMob (https://developers.google.com/admob/unity/test-ads).
         // Ad "native" (JNative/NativeOverlay) dùng chung 1 id Native Advanced cho mọi format,
@@ -89,6 +97,12 @@ namespace RCKit.Ads.Main
         public bool is_multi_ad_3;
         public string ad_id_android_3;
         public string ad_id_ios_3;
+        // Tier fallback cho native (chỉ Android): ad_id_android / ad_id_android_2 là tier high.
+        // Điền medium/all thì native load waterfall high → medium → all; để trống hết = hành vi cũ.
+        public string ad_id_android_medium;
+        public string ad_id_android_all;
+        public string ad_id_android_2_medium;
+        public string ad_id_android_2_all;
         public bool removable;
         public bool preload_ad;
         public bool reload_on_fail = true;
@@ -139,6 +153,29 @@ namespace RCKit.Ads.Main
         /// Danh sách ad id phụ (ngoài ad_id chính) dùng cho multi ad, theo platform hiện tại.
         /// Rỗng nếu tắt is_multi_ad hoặc ad_id_2 trống. Có thêm ad_id_3 khi bật is_multi_ad_3 và ad_id_3 không trống.
         /// </summary>
+        public bool HasTierIds =>
+            !string.IsNullOrEmpty(ad_id_android_medium) || !string.IsNullOrEmpty(ad_id_android_all) ||
+            (is_multi_ad && (!string.IsNullOrEmpty(ad_id_android_2_medium) || !string.IsNullOrEmpty(ad_id_android_2_all)));
+
+        /// <summary>
+        /// Slot {high, medium, all} cho native tiered, theo thứ tự ad 1, ad 2, ad 3 (ad 3 chỉ có high).
+        /// Null nếu không điền tier nào hoặc đang build iOS (native iOS chưa hỗ trợ tier).
+        /// </summary>
+        public List<string[]> GetTierSlots()
+        {
+#if UNITY_IOS
+            return null;
+#else
+            if (!HasTierIds) return null;
+            var slots = new List<string[]> { new[] { ad_id_android, ad_id_android_medium, ad_id_android_all } };
+            if (!is_multi_ad) return slots;
+            slots.Add(new[] { ad_id_android_2, ad_id_android_2_medium, ad_id_android_2_all });
+            if (is_multi_ad_3 && !string.IsNullOrEmpty(ad_id_android_3))
+                slots.Add(new[] { ad_id_android_3 });
+            return slots;
+#endif
+        }
+
         public List<string> GetMultiAdExtraIds()
         {
             var result = new List<string>(2);

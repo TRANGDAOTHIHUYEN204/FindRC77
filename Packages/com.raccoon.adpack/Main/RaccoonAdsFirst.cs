@@ -20,6 +20,10 @@ namespace RCKit.Ads.Main
         private float multi_speed = 1f;
         private int lastPercent = -1;
 
+        /// Patch RC77: game gán để bỏ ad đầu (VD đã mua No Ads) mà không dùng removable của RCKit,
+        /// vì unit này dùng chung với reward. Bỏ ad thì loading chạy nhanh như khi ad đã show.
+        public static System.Func<bool> ShouldSkipAd;
+
         private void Start()
         {
             multi_speed = 1f;
@@ -89,6 +93,13 @@ namespace RCKit.Ads.Main
 
                 if (RaccoonAdsManager.Instance == null || !RaccoonAdsManager.Instance.Initialized)
                     continue;
+
+                if (ShouldSkipAd != null && ShouldSkipAd())
+                {
+                    Debug.Log("WaitFirstAd skipped");
+                    multi_speed = 10f;
+                    break;
+                }
 
                 if (!loadAd)
                 {

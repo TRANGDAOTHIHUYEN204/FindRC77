@@ -4,12 +4,24 @@ namespace JKit.Monetize.Ads
 {
     public class LoadAdError
     {
-        private UnityEngine.AndroidJavaObject error;
         private string message;
 
+        // Đọc message ngay rồi Dispose: giữ AndroidJavaObject thì global ref Java chỉ được thả khi finalizer chạy.
         public LoadAdError(UnityEngine.AndroidJavaObject error)
         {
-            this.error = error;
+            if (error == null) return;
+            try
+            {
+                message = error.Call<string>("toString");
+            }
+            catch
+            {
+                message = "(android error)";
+            }
+            finally
+            {
+                error.Dispose();
+            }
         }
 
         // ctor để hỗ trợ iOS (UnitySendMessage gửi chuỗi JSON hoặc thông báo)
@@ -22,19 +34,7 @@ namespace JKit.Monetize.Ads
         {
             get
             {
-                if (!string.IsNullOrEmpty(message)) return message;
-                if (error != null)
-                {
-                    try
-                    {
-                        return error.Call<string>("toString");
-                    }
-                    catch
-                    {
-                        return "(android error)";
-                    }
-                }
-                return null;
+                return string.IsNullOrEmpty(message) ? null : message;
             }
         }
 

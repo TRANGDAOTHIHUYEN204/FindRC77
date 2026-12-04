@@ -829,7 +829,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: bfd43824662a45a8a253ca080f4f22a5, type: 2}
     - target: {fileID: 8369928069141139477, guid: 1b1f63ef58dbf9c4eb2a20f76012261f, type: 3}
       propertyPath: _adTypeAppOpen
-      value: 30
+      value: 110
       objectReference: {fileID: 0}
     - target: {fileID: 8377132130277642351, guid: 1b1f63ef58dbf9c4eb2a20f76012261f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1161,9 +1161,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e4296c559fdcb14e90b812a1af1b838, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdsController
-  secondAd: 11
-  interAd: 10
-  rewardAd: 50
+  secondAd: 110
+  interAd: 110
+  rewardAd: 110
   interCooldown: 60
   showTimeout: 60
   rewardShowTimeout: 120

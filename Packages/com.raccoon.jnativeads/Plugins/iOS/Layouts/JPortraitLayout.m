@@ -333,6 +333,7 @@ extern BOOL gQuitButtonOnLeft;
 // bring bodyLabel/starRatingLabel/storeLabel back.
 - (void)renderWithNativeAd:(GADNativeAd *)nativeAd {
   [super renderWithNativeAd:nativeAd];
+  [self applyMediaTopBelowQuitBar:![JNativeOverlay isFanNativeAd:nativeAd]];
   self.bodyLabel.hidden = YES;
   self.nativeAdView.bodyView = nil;
   self.starRatingLabel.hidden = YES;

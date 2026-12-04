@@ -57,6 +57,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// Creates a star rating string from rating value
 - (NSString *)starStringFromRating:(NSNumber *)rating;
 
+/// Non-FAN ads: pushes mediaView's top below quitLayoutContainer (bottom edge
+/// kept) so the X button doesn't cover the media. FAN ads: restores the
+/// original frame from setupLayout (X sits over the media). Mirrors Android's
+/// Layout.applyMediaTop(belowQuitBar = !nativeAd.isFan()).
+- (void)applyMediaTopBelowQuitBar:(BOOL)belowQuitBar;
+
 @end
 
 NS_ASSUME_NONNULL_END
